@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { Product, ProductVariant } from '@/types/commerce';
 import { buildVariantUrl } from '@/lib/variant-url';
+import { isSingleVariant, optionValueState } from '@/lib/variant-selection';
 import { cn } from '@/lib/cn';
 
 interface VariantSelectorProps {
@@ -14,6 +15,16 @@ interface VariantSelectorProps {
 export function VariantSelector({ product, selection, variant, onSelect }: VariantSelectorProps) {
   const location = useLocation();
 
+  // A single-variant product has nothing to choose; keep only the status line.
+  if (isSingleVariant(product)) {
+    return (
+      <p className="micro flex items-center gap-2">
+        <span className={cn('w-1.5 h-1.5 rounded-full', variant?.available ? 'bg-terracotta' : 'bg-charcoal/30')} />
+        {variant?.available ? 'In stock — ready to ship' : 'Unavailable'}
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-8">
       {product.options.map((option) => (
@@ -23,32 +34,35 @@ export function VariantSelector({ product, selection, variant, onSelect }: Varia
           </legend>
           <div className="flex flex-wrap gap-2">
             {option.values.map((value) => {
-              const exists = product.variants.some((candidate) =>
-                candidate.selectedOptions.some((item) => item.name === option.name && item.value === value),
-              );
-              const available = product.variants.some(
-                (candidate) =>
-                  candidate.available &&
-                  candidate.selectedOptions.some((item) => item.name === option.name && item.value === value),
-              );
-              const selected = selection[option.name] === value;
+              const state = optionValueState(product, selection, option.name, value);
               const styles = cn(
                 'min-w-[74px] px-5 py-3 border text-xs transition-all duration-300',
-                selected
+                state.selected
                   ? 'border-charcoal bg-charcoal text-warm-white'
                   : 'border-charcoal/25 hover:border-charcoal',
-                exists && !available && 'line-through opacity-60',
+                state.exists && !state.available && 'line-through opacity-60',
               );
 
-              if (!exists) {
+              if (!state.exists) {
                 return (
-                  <button key={value} type="button" disabled aria-pressed={selected} className={cn(styles, 'opacity-35 cursor-not-allowed line-through')}>
+                  <button
+                    key={value}
+                    type="button"
+                    disabled
+                    aria-pressed={state.selected}
+                    className={cn(styles, 'opacity-35 cursor-not-allowed line-through')}
+                  >
                     {value}
+                    <span className="sr-only"> (Unavailable combination)</span>
                   </button>
                 );
               }
 
-              const href = buildVariantUrl(product, { ...selection, [option.name]: value }, new URLSearchParams(location.search));
+              const href = buildVariantUrl(
+                product,
+                { ...selection, [option.name]: value },
+                new URLSearchParams(location.search),
+              );
               const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
                 if (
                   event.defaultPrevented ||
@@ -71,13 +85,13 @@ export function VariantSelector({ product, selection, variant, onSelect }: Varia
                   to={href}
                   replace
                   preventScrollReset
-                  aria-current={selected ? 'true' : undefined}
-                  data-available={available ? 'true' : 'false'}
+                  aria-current={state.selected ? 'true' : undefined}
+                  data-available={state.available ? 'true' : 'false'}
                   onClick={onClick}
                   className={styles}
                 >
                   {value}
-                  {!available && <span className="sr-only"> (Sold out)</span>}
+                  {!state.available && <span className="sr-only"> (Sold out)</span>}
                 </Link>
               );
             })}
@@ -85,7 +99,7 @@ export function VariantSelector({ product, selection, variant, onSelect }: Varia
         </fieldset>
       ))}
 
-      <p className="micro flex items-center gap-2">
+      <p className="micro flex items-center gap-2" role="status">
         <span className={cn('w-1.5 h-1.5 rounded-full', variant?.available ? 'bg-terracotta' : 'bg-charcoal/30')} />
         {variant?.available ? 'In stock — ready to ship' : 'Unavailable in this configuration'}
       </p>

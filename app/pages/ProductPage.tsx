@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { ProductGallery } from '@/components/product/ProductGallery';
@@ -10,7 +10,7 @@ import { ProductGrid } from '@/components/product/ProductGrid';
 import { useCompare } from '@/context/CompareContext';
 import { useProduct, useProjects, useRelatedProducts } from '@/hooks/useCommerce';
 import { useVariantSelection } from '@/hooks/useVariantSelection';
-import { buildVariantParams, selectionFromParams } from '@/lib/variant-url';
+import { buildVariantParams } from '@/lib/variant-url';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { formatMoney } from '@/lib/money';
 import { pricePerSquareMetre } from '@/lib/calculator';
@@ -40,11 +40,20 @@ function ProductDetail({ product }: { product: Product }) {
   const { isComparing, toggle } = useCompare();
   const ref = useScrollReveal<HTMLDivElement>([handle]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlSelection = useMemo(() => selectionFromParams(product, searchParams), [product, searchParams]);
+  const [purchaseQuantity, setPurchaseQuantity] = useState(1);
+  const { selection, variant, status, needsCanonicalUrl } = useVariantSelection(product, searchParams);
 
-  const { selection, variant, select } = useVariantSelection(product, urlSelection);
+  // Direct links with partial/invalid options are rewritten to the resolved
+  // variant so the URL always describes what the shopper sees.
+  useEffect(() => {
+    if (!needsCanonicalUrl) return;
+    setSearchParams(buildVariantParams(product, selection, searchParams), {
+      replace: true,
+      preventScrollReset: true,
+    });
+  }, [needsCanonicalUrl, product, selection, searchParams, setSearchParams]);
+
   const onSelectVariant = (name: string, value: string) => {
-    select(name, value);
     setSearchParams(buildVariantParams(product, { ...selection, [name]: value }, searchParams), {
       replace: true,
       preventScrollReset: true,
@@ -112,11 +121,42 @@ function ProductDetail({ product }: { product: Product }) {
               <VariantSelector product={product} selection={selection} variant={selectedVariant} onSelect={onSelectVariant} />
             </div>
 
-            {isArea && coverage > 0 ? (
-              <QuantityCalculator product={product} variant={selectedVariant} />
-            ) : (
-              <UnitPurchase product={product} variant={selectedVariant} />
+            {status === 'invalid' && (
+              <p className="text-xs text-terracotta-ink mb-5" role="status">
+                Those options are not available together. Showing the closest available configuration.
+              </p>
             )}
+
+            {isArea && coverage > 0 ? (
+              <QuantityCalculator
+                product={product}
+                variant={selectedVariant}
+                onQuantityChange={setPurchaseQuantity}
+              />
+            ) : isArea ? (
+              <div className="border border-charcoal/20 p-6 md:p-8" role="status">
+                <p className="micro mb-3">Quantity unavailable</p>
+                <p className="text-sm text-charcoal/65 leading-relaxed">
+                  Coverage per box is not supplied for this product. Connect Shopify metafields to enable
+                  the square-metre calculator. No price is estimated.
+                </p>
+              </div>
+            ) : (
+              <UnitPurchase
+                product={product}
+                variant={selectedVariant}
+                onQuantityChange={setPurchaseQuantity}
+              />
+            )}
+
+            {/* Phase 4 boundary: the resolved Shopify variant ID and quantity. */}
+            <div
+              className="hidden"
+              aria-hidden="true"
+              data-shopify-purchase=""
+              data-variant-id={selectedVariant?.id ?? ''}
+              data-quantity={purchaseQuantity}
+            />
 
             <div className="flex flex-wrap gap-3 mt-6">
               <Link to={`/contact?product=${product.handle}`} className="button-outline flex-1 min-w-[190px]">
@@ -143,6 +183,9 @@ function ProductDetail({ product }: { product: Product }) {
                   </div>
                 ))}
               </dl>
+              <p className="micro text-charcoal/65 mt-5">
+                Packaging values (coverage / tiles per box) are demonstration data, not Shopify product facts.
+              </p>
             </div>
 
             <div className="mt-12">

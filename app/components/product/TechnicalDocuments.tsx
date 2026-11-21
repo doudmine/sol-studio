@@ -12,7 +12,7 @@ export function TechnicalDocuments({ product, coverage }: { product: Product; co
       <div className="border-t border-charcoal/20 pt-8">
         <p className="micro mb-5">Technical documentation</p>
         {product.metafields.technicalDocuments.length === 0 && (
-          <p className="text-xs text-charcoal/55 mb-4">
+          <p className="text-xs text-charcoal/65 mb-4">
             Documentation is not available for this catalog item. Connect Shopify metafields to attach files.
           </p>
         )}

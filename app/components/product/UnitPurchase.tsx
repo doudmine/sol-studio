@@ -1,14 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
 import type { Product, ProductVariant } from '@/types/commerce';
 import { formatMoney } from '@/lib/money';
 import { useCart } from '@/context/CartContext';
 import { useUI } from '@/context/UIContext';
 
-export function UnitPurchase({ product, variant }: { product: Product; variant: ProductVariant }) {
+interface UnitPurchaseProps {
+  product: Product;
+  variant: ProductVariant;
+  onQuantityChange?: (quantity: number) => void;
+}
+
+export function UnitPurchase({ product, variant, onQuantityChange }: UnitPurchaseProps) {
   const [quantity, setQuantity] = useState(1);
   const { addLine } = useCart();
   const { openCart } = useUI();
+
+  useEffect(() => {
+    onQuantityChange?.(quantity);
+  }, [quantity, onQuantityChange]);
 
   const onAdd = () => {
     addLine({
@@ -41,7 +51,14 @@ export function UnitPurchase({ product, variant }: { product: Product; variant: 
             <Plus size={14} />
           </button>
         </div>
-        <button type="button" onClick={onAdd} disabled={!variant.available} className="button-solid flex-1 ml-4">
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={!variant.available}
+          data-variant-id={variant.id}
+          data-quantity={quantity}
+          className="button-solid flex-1 ml-4"
+        >
           Add to cart <ArrowRight size={15} />
         </button>
       </div>

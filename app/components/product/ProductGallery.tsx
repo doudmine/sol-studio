@@ -17,6 +17,11 @@ export function ProductGallery({ product }: { product: Product }) {
     <div className="lg:sticky lg:top-[120px]">
       <div className="image-frame aspect-[4/5] md:aspect-[5/6] lg:aspect-[4/5] bg-limestone">
         <AnimatePresence mode="wait">
+          {!current && (
+            <div className="absolute inset-0 grid place-items-center p-8 text-center">
+              <p className="micro text-charcoal/65">Image not available for this Shopify product.</p>
+            </div>
+          )}
           {current && (
             <motion.img
               key={current.id}

@@ -1,33 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Product, ProductVariant } from '@/types/commerce';
+import { useMemo } from 'react';
+import type { Product } from '@/types/commerce';
+import { resolveSelection, type ResolvedSelection } from '@/lib/variant-selection';
+import { selectionFromParams } from '@/lib/variant-url';
 
-export function useVariantSelection(product: Product, urlSelection: Record<string, string> | null) {
-  const defaults = useMemo(
-    () => Object.fromEntries(product.options.map((option) => [option.name, option.values[0]])),
-    [product],
+/**
+ * Variant state is derived from the URL only — there is no duplicate local
+ * selection state, so SSR, refreshes and direct links all agree.
+ */
+export function useVariantSelection(
+  product: Product,
+  searchParams: URLSearchParams,
+): ResolvedSelection {
+  const requested = useMemo(
+    () => selectionFromParams(product, searchParams),
+    [product, searchParams],
   );
-  const urlKey = urlSelection ? JSON.stringify(urlSelection) : '';
-
-  const [selection, setSelection] = useState<Record<string, string>>(() => ({
-    ...defaults,
-    ...urlSelection,
-  }));
-
-  useEffect(() => {
-    setSelection({ ...defaults, ...(urlKey ? JSON.parse(urlKey) : {}) });
-  }, [product, defaults, urlKey]);
-
-  const variant = useMemo<ProductVariant | undefined>(
-    () =>
-      product.variants.find((candidate) =>
-        candidate.selectedOptions.every((option) => selection[option.name] === option.value),
-      ),
-    [product, selection],
-  );
-
-  const select = (name: string, value: string) => {
-    setSelection((current) => ({ ...current, [name]: value }));
-  };
-
-  return { selection, variant, select };
+  return useMemo(() => resolveSelection(product, requested), [product, requested]);
 }

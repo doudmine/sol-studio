@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Calculator, Info } from 'lucide-react';
 import type { Product, ProductVariant } from '@/types/commerce';
 import { calculateQuantity } from '@/lib/calculator';
@@ -6,7 +6,13 @@ import { formatMoney } from '@/lib/money';
 import { useCart } from '@/context/CartContext';
 import { useUI } from '@/context/UIContext';
 
-export function QuantityCalculator({ product, variant }: { product: Product; variant: ProductVariant }) {
+interface QuantityCalculatorProps {
+  product: Product;
+  variant: ProductVariant;
+  onQuantityChange?: (quantity: number) => void;
+}
+
+export function QuantityCalculator({ product, variant, onQuantityChange }: QuantityCalculatorProps) {
   const [area, setArea] = useState('');
   const [waste, setWaste] = useState('10');
   const { addLine } = useCart();
@@ -24,6 +30,10 @@ export function QuantityCalculator({ product, variant }: { product: Product; var
       }),
     [area, waste, coverage, variant.price],
   );
+
+  useEffect(() => {
+    onQuantityChange?.(result.boxes);
+  }, [result.boxes, onQuantityChange]);
 
   const onAdd = () => {
     if (!result.valid || result.boxes === 0) return;
@@ -130,6 +140,8 @@ export function QuantityCalculator({ product, variant }: { product: Product; var
           type="button"
           onClick={onAdd}
           disabled={!result.valid || result.boxes === 0 || !variant.available}
+          data-variant-id={variant.id}
+          data-quantity={result.boxes}
           className="button-solid w-full mt-7"
         >
           Add {result.boxes || '—'} {result.boxes === 1 ? 'box' : 'boxes'} to cart

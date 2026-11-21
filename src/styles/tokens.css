@@ -1,0 +1,21 @@
+:root {
+  --color-limestone: #eae5dc;
+  --color-charcoal: #252521;
+  --color-terracotta: #a66d50;
+  --color-concrete: #b9b5ad;
+  --color-warm-white: #f7f5f0;
+  --color-deep-black: #171714;
+
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+
+  --hairline: 1px solid rgba(37, 37, 33, 0.18);
+  --hairline-light: 1px solid rgba(247, 245, 240, 0.22);
+
+  --gutter: clamp(1.25rem, 4vw, 4.5rem);
+  --section-space: clamp(6rem, 12vw, 12rem);
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}

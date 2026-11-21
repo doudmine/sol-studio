@@ -7,6 +7,11 @@ dist/
 # TypeScript incremental build info
 *.tsbuildinfo
 
+# Generated framework / GraphQL types
+.react-router/
+*-graphql-env.d.ts
+.tmp-*.mjs
+
 # Logs
 *.log
 npm-debug.log*

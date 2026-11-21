@@ -1,27 +1,26 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
+import { defineConfig } from 'vite';
+import { deploymentPlugins } from './deployment/plugins.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: deploymentPlugins(),
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@': fileURLToPath(new URL('./app', import.meta.url)),
     },
   },
-  server: {
-    host: true,
-    port: 5173,
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion', 'gsap'],
-          icons: ['lucide-react'],
-        },
-      },
+  ssr: {
+    optimizeDeps: {
+      include: [
+        'react',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-dom',
+        'react-dom/server',
+        'react-router',
+        'react-router > cookie',
+        'react-router > set-cookie-parser',
+      ],
     },
   },
 });

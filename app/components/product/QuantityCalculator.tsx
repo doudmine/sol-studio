@@ -3,8 +3,7 @@ import { ArrowRight, Calculator, Info } from 'lucide-react';
 import type { Product, ProductVariant } from '@/types/commerce';
 import { calculateQuantity } from '@/lib/calculator';
 import { formatMoney } from '@/lib/money';
-import { useCart } from '@/context/CartContext';
-import { useUI } from '@/context/UIContext';
+import { useAddToCart } from '@/hooks/useAddToCart';
 
 interface QuantityCalculatorProps {
   product: Product;
@@ -15,9 +14,6 @@ interface QuantityCalculatorProps {
 export function QuantityCalculator({ product, variant, onQuantityChange }: QuantityCalculatorProps) {
   const [area, setArea] = useState('');
   const [waste, setWaste] = useState('10');
-  const { addLine } = useCart();
-  const { openCart } = useUI();
-
   // All numbers come from the selected variant / product data — none hardcoded.
   const coverage = variant.metafields?.coveragePerBox ?? product.metafields.coveragePerBox;
   const result = useMemo(
@@ -35,21 +31,8 @@ export function QuantityCalculator({ product, variant, onQuantityChange }: Quant
     onQuantityChange?.(result.boxes);
   }, [result.boxes, onQuantityChange]);
 
-  const onAdd = () => {
-    if (!result.valid || result.boxes === 0) return;
-    addLine({
-      variantId: variant.id,
-      quantity: result.boxes,
-      productHandle: product.handle,
-      productTitle: product.title,
-      variantTitle: variant.title,
-      price: variant.price,
-      image: variant.image ?? product.featuredImage,
-      dimensions: product.metafields.dimensions,
-      coveragePerBox: coverage,
-    });
-    openCart();
-  };
+  const canAdd = result.valid && result.boxes > 0 && variant.available;
+  const { formProps, register, pending, feedback, messages } = useAddToCart(result.boxes, canAdd);
 
   return (
     <section className="border border-charcoal/20" aria-labelledby="calculator-heading">
@@ -129,26 +112,39 @@ export function QuantityCalculator({ product, variant, onQuantityChange }: Quant
             = {(coverage > 0 ? result.totalArea / coverage : 0).toFixed(2)} boxes, rounded up to <strong>{result.boxes}</strong>.
             That covers {result.coverageProvided.toFixed(2)} m² — {result.surplusArea.toFixed(2)} m² more than required.
           </p>
-          <p className="text-[0.68rem] text-terracotta-ink mt-3">
-            Coverage and tiles per box are clearly labelled demonstration values; connect Shopify metafields to use supplier data.
-          </p>
         </div>
+        <p className="text-[0.68rem] text-terracotta-ink mt-3">
+          Coverage and tiles per box are clearly labelled demonstration values; connect Shopify metafields to use supplier data.
+        </p>
 
         {result.error && <p className="text-sm text-terracotta-ink mt-4" role="status">{result.error}</p>}
+        {!variant.available && (
+          <p className="text-sm text-terracotta-ink mt-4" role="status">This variant is currently unavailable.</p>
+        )}
+        {messages.map((message, index) => (
+          <p key={index} className="text-sm text-terracotta-ink mt-4" role="alert">{message}</p>
+        ))}
 
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={!result.valid || result.boxes === 0 || !variant.available}
-          data-variant-id={variant.id}
-          data-quantity={result.boxes}
-          className="button-solid w-full mt-7"
-        >
-          Add {result.boxes || '—'} {result.boxes === 1 ? 'box' : 'boxes'} to cart
-          <ArrowRight size={15} />
-        </button>
+        <form {...formProps()} className="mt-7">
+          <input type="hidden" {...register('merchandiseId', { value: variant.id })} />
+          <input type="hidden" {...register('quantity', { value: result.boxes })} />
+          <button
+            type="submit"
+            {...register('add')}
+            disabled={!canAdd || pending}
+            data-variant-id={variant.id}
+            data-quantity={result.boxes}
+            className="button-solid w-full"
+          >
+            {pending ? 'Adding…' : `Add ${result.boxes || '—'} ${result.boxes === 1 ? 'box' : 'boxes'} to cart`}
+            <ArrowRight size={15} />
+          </button>
+        </form>
+        {feedback === 'success' && (
+          <p className="micro text-terracotta-ink mt-4 text-center" role="status">Added to your selection.</p>
+        )}
         <p className="micro text-center text-charcoal/65 mt-4">
-          {formatMoney(variant.price)} per box · {formatMoney(result.pricePerSquareMetre)} per m²
+          {formatMoney(variant.price)} per box · {formatMoney(result.pricePerSquareMetre)} per m² (est.)
         </p>
       </div>
     </section>

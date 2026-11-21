@@ -226,15 +226,16 @@ async function query<T>(
 
 /** The storefront-facing catalog adapter. Loaders call this, never gql directly. */
 export const catalogAdapter = {
-  async getHome(client: StorefrontClient): Promise<CatalogResult<{ shopName: string; products: Product[]; collections: Collection[] }>> {
+  async getHome(client: StorefrontClient): Promise<CatalogResult<{ shopName: string; shopId: string; products: Product[]; collections: Collection[] }>> {
     const result = await query<{
-      shop?: { name: string } | null;
+      shop?: { id: string; name: string } | null;
       products?: { nodes: RawProduct[] };
       collections?: { nodes: RawCollection[] };
     }>(client, HOME_QUERY);
     return {
       data: {
         shopName: result.data.shop?.name ?? 'SŌL',
+        shopId: result.data.shop?.id ?? '0',
         products: result.data.products?.nodes.map(toProduct) ?? [],
         collections: result.data.collections?.nodes.map(toCollection) ?? [],
       },

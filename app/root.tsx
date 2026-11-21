@@ -11,6 +11,7 @@ import {
   useRouteError,
 } from 'react-router';
 import { handleShopifyRedirects, handleShopifyRoutes } from '@shopify/hydrogen';
+import { ShopifyScripts } from '@shopify/hydrogen/react';
 import { Link } from 'react-router';
 import stylesheet from '@/styles/index.css?url';
 import { cartHandlers } from '@/lib/cart-handlers.server';
@@ -20,10 +21,11 @@ import { routeTemplates } from '@/lib/route-templates';
 import {
   createRequestStorefrontClient,
   envContext,
+  MOCK_SHOP_DOMAIN,
   storefrontClientContext,
   storefrontRequestContext,
 } from '@/lib/storefront';
-import { CartProvider } from '@/context/CartContext';
+import { CartProvider, useCart } from '@/lib/cart';
 import { CompareProvider } from '@/context/CompareContext';
 import { UIProvider, useUI } from '@/context/UIContext';
 import { Header } from '@/components/layout/Header';
@@ -89,14 +91,25 @@ export const middleware: Route.MiddlewareFunction[] = [
   },
 ];
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
   const client = context.get(storefrontClientContext);
-  const [cartData, catalog] = await Promise.all([
-    cartHandlers.get({ storefrontClient: client }),
+  const [cartResult, catalog] = await Promise.all([
+    cartHandlers.get({ storefrontClient: client, request }),
     catalogAdapter.getHome(client),
   ]);
+  const cartData = cartResult.data;
+  const env = context.get(envContext);
+  const requestContext = context.get(storefrontRequestContext);
   return {
     shopName: catalog.data.shopName,
+    shopId: catalog.data.shopId,
+    shopDomain: env?.PUBLIC_STORE_DOMAIN || MOCK_SHOP_DOMAIN,
+    storefrontId: env?.PUBLIC_STOREFRONT_ID ?? '0',
+    locale: {
+      language: requestContext.locale.language,
+      country: requestContext.locale.country,
+      pathPrefix: requestContext.locale.pathPrefix,
+    },
     cartData,
     collections: catalog.data.collections,
     products: catalog.data.products,
@@ -135,10 +148,23 @@ function PageTransition({ children }: { children: ReactNode }) {
   );
 }
 
-function AppShell() {
+/** Clears a stale/invalid cart cookie so the next add creates a fresh Shopify cart. */
+function CartSessionGuard() {
+  const cartId = useCart((state) => state.data?.id);
+  useEffect(() => {
+    if (cartId) return;
+    if (typeof document === 'undefined') return;
+    const hasCookie = document.cookie.split(';').some((item) => item.trim().startsWith('cart='));
+    if (hasCookie) document.cookie = 'cart=; path=/; max-age=0';
+  }, [cartId]);
+  return null;
+}
+
+function AppShell({ cartData }: { cartData: Route.ComponentProps['loaderData']['cartData'] }) {
   return (
     <MotionConfig reducedMotion="user">
-      <CartProvider>
+      <CartProvider initialData={cartData}>
+        <CartSessionGuard />
         <CompareProvider>
           <UIProvider>
             <ScrollManager />
@@ -172,6 +198,17 @@ export default function App({ loaderData }: Route.ComponentProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        <ShopifyScripts
+          shop={{
+            shopId: loaderData.shopId,
+            storefrontId: loaderData.storefrontId,
+            myshopifyDomain: loaderData.shopDomain,
+          }}
+          i18n={loaderData.locale}
+          routes={routeTemplates}
+          shopifyAnalytics={false}
+          webMcp={false}
+        />
       </head>
       <body>
         <CatalogProvider
@@ -182,7 +219,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
             errors: loaderData.catalogErrors,
           }}
         >
-          <AppShell />
+          <AppShell cartData={loaderData.cartData} />
         </CatalogProvider>
         <ScrollRestoration />
         <Scripts />

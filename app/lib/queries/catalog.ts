@@ -58,7 +58,7 @@ export const PRODUCT_FIELDS = gql(`
 
 export const HOME_QUERY = gql(
   `query SolHome {
-    shop { name }
+    shop { id name }
     products(first: 60) { nodes { ...SolProductFields } }
     collections(first: 20) { nodes { ...SolCollectionFields } }
   }`,

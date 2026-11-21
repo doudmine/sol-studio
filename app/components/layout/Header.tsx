@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Menu, Search, ShoppingBag } from 'lucide-react';
-import { useCart } from '@/context/CartContext';
+import { useCart } from '@/lib/cart';
 import { useUI } from '@/context/UIContext';
 import { cn } from '@/lib/cn';
 
 export function Header() {
   const { cartOpen, openCart, toggleNav, navOpen } = useUI();
-  const { cart } = useCart();
+  const totalQuantity = useCart((state) => state.data?.totalQuantity ?? 0);
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
 
@@ -20,6 +20,11 @@ export function Header() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  const onCartClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    openCart();
+  };
 
   return (
     <header
@@ -51,10 +56,17 @@ export function Header() {
           <Link to="/search" aria-label="Search products" className="link-line">
             <Search size={20} strokeWidth={1.3} />
           </Link>
-          <button type="button" onClick={openCart} aria-label={`Open cart, ${cart.totalQuantity} items`} className="group flex items-center gap-2">
+          <Link
+            to="/cart"
+            onClick={onCartClick}
+            aria-controls="cart-drawer"
+            aria-haspopup="dialog"
+            aria-label={`Open cart, ${totalQuantity} items`}
+            className="group flex items-center gap-2"
+          >
             <ShoppingBag size={20} strokeWidth={1.3} />
-            <span className="micro">{String(cart.totalQuantity).padStart(2, '0')}</span>
-          </button>
+            <span className="micro">{String(totalQuantity).padStart(2, '0')}</span>
+          </Link>
         </div>
       </div>
     </header>

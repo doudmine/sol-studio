@@ -119,33 +119,6 @@ export interface Collection {
   featured: boolean;
 }
 
-export interface CartLine {
-  id: string;
-  variantId: string;
-  productHandle: string;
-  productTitle: string;
-  variantTitle: string;
-  /** Number of boxes. */
-  quantity: number;
-  /** Unit price — price of ONE box. */
-  price: MoneyV2;
-  subtotal: MoneyV2;
-  image: Image | null;
-  /** Snapshot of surface facts for the cart drawer. */
-  dimensions: string;
-  coveragePerBox: number;
-}
-
-export interface Cart {
-  id: string;
-  lines: CartLine[];
-  subtotal: MoneyV2;
-  totalQuantity: number;
-  updatedAt: string;
-  /** Shopify would supply a hosted checkout URL. Mock returns a local route. */
-  checkoutUrl: string;
-}
-
 export interface Project {
   id: string;
   handle: string;

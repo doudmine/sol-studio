@@ -24,7 +24,7 @@ export function SearchPage() {
     <div className="shell pt-40 md:pt-48 pb-24 md:pb-36 min-h-screen">
       <div className="border-b border-charcoal/20 pb-10">
         <h1 className="micro text-terracotta-ink mb-6">Search the material world</h1>
-        <form onSubmit={onSubmit} className="flex items-end gap-5">
+        <form onSubmit={onSubmit} className="flex items-end gap-3 md:gap-5">
           <label htmlFor="site-search" className="sr-only">Search</label>
           <Search size={28} strokeWidth={1} className="mb-4 shrink-0" />
           <input

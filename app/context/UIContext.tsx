@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { configureOpenCartAction, OPEN_CART_EVENT } from '@/lib/cart-actions';
 
 interface UIContextValue {
   navOpen: boolean;
@@ -22,6 +23,12 @@ export function UIProvider({ children }: { children: ReactNode }) {
     setCartOpen(true);
   }, []);
   const closeCart = useCallback(() => setCartOpen(false), []);
+
+  useEffect(() => {
+    window.addEventListener(OPEN_CART_EVENT, openCart);
+    configureOpenCartAction();
+    return () => window.removeEventListener(OPEN_CART_EVENT, openCart);
+  }, [openCart]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

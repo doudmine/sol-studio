@@ -23,6 +23,11 @@ yarn-error.log*
 .env.*
 !.env.example
 
+# Local agent/skill tooling installed by Hydrogen setup (not application source)
+.agents/
+.claude/
+skills-lock.json
+
 # OS / editor files
 .DS_Store
 Thumbs.db

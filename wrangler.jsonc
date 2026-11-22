@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sol-material",
+  // React Router buildDirectory is "dist" (not the default "build").
+  "main": "./dist/server/index.js",
+  "compatibility_date": "2026-11-22",
+  "assets": {
+    "directory": "./dist/client"
+  },
+  "vars": {
+    "PUBLIC_STORE_DOMAIN": "sol-studio-d6fqdkrm.myshopify.com",
+    "PUBLIC_STOREFRONT_ID": "433927",
+    "SHOP_ID": "109650083921"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

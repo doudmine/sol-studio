@@ -8,7 +8,10 @@
     "build": "react-router build",
     "preview": "react-router build && vite preview",
     "typecheck": "react-router typegen && tsc --noEmit && hydrogen gql check --fail-on-warn",
-    "import:catalog": "node --env-file=.env scripts/import-sol-catalog.mjs"
+    "import:catalog": "node --env-file=.env scripts/import-sol-catalog.mjs",
+    "deploy:cloudflare": "yarn build && wrangler deploy",
+    "deploy:cloudflare:dry": "yarn build && wrangler deploy --dry-run --outdir dist-worker",
+    "deploy:cloudflare:tail": "wrangler tail"
   },
   "dependencies": {
     "@shopify/hydrogen": "^2026.10.3",
@@ -21,6 +24,7 @@
     "react-router": "7.15.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261121.1",
     "@react-router/dev": "7.15.1",
     "@shopify/mini-oxygen": "4.2.3",
     "@shopify/oxygen-workers-types": "^4.1.6",
@@ -33,7 +37,8 @@
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "typescript": "^5.9.3",
-    "vite": "^8.0.3"
+    "vite": "^8.0.3",
+    "wrangler": "^4.166.0"
   },
   "engines": {
     "node": "^22.12 || ^24"

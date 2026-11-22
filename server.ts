@@ -14,7 +14,7 @@ export default {
     routerContext.set(envContext, env);
     routerContext.waitUntil = executionContext.waitUntil.bind(executionContext);
 
-    const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
+    const handleRequest = createRequestHandler(serverBuild, import.meta.env.MODE);
     return handleRequest(request, routerContext as never);
   },
 };

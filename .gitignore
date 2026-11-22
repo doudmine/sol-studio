@@ -22,6 +22,11 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+.dev.vars
+
+# Cloudflare Workers local/deploy artifacts
+.wrangler/
+dist-worker/
 
 # Local agent/skill tooling installed by Hydrogen setup (not application source)
 .agents/

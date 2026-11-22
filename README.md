@@ -122,6 +122,53 @@ Product variant selection is synchronized with URL search parameters (`?Size=…
 
 Hosting is deliberately flexible: `server.ts` is a Web `fetch` handler and all host-specific plugins live in `deployment/plugins.ts` (MiniOxygen locally). Oxygen vs Cloudflare Workers remains a deployment decision.
 
+### Deploying to Cloudflare Workers (Path A)
+
+The project includes a production-build Worker deployment path. `wrangler.jsonc` points to the React Router SSR output:
+
+```jsonc
+{
+  "name": "sol-material",
+  "main": "./dist/server/index.js",
+  "compatibility_date": "2026-11-22",
+  "assets": { "directory": "./dist/client" },
+  "vars": {
+    "PUBLIC_STORE_DOMAIN": "sol-studio-d6fqdkrm.myshopify.com",
+    "PUBLIC_STOREFRONT_ID": "433927",
+    "SHOP_ID": "109650083921"
+  }
+}
+```
+
+Scripts:
+
+```bash
+yarn typecheck
+yarn deploy:cloudflare:dry   # build + wrangler deploy --dry-run
+yarn deploy:cloudflare       # build + wrangler deploy
+yarn deploy:cloudflare:tail  # stream Worker logs
+```
+
+Set secrets in Cloudflare (never commit them):
+
+```bash
+wrangler secret put PRIVATE_STOREFRONT_API_TOKEN
+wrangler secret put PUBLIC_STOREFRONT_API_TOKEN
+```
+
+For local workerd testing, put the same values in `.dev.vars` (gitignored) and run:
+
+```bash
+npx wrangler dev --local --port 8787
+```
+
+Notes:
+- `compatibility_date >= 2026-08-04` enables Node compatibility by default; no `nodejs_compat` flag is needed.
+- Static assets are served from `dist/client`; unmatched routes fall through to the Worker.
+- `CF-Connecting-IP` is already used by `getBuyerIp()` for the private Storefront client.
+- Do not deploy the Admin importer credentials (`SHOPIFY_CLIENT_ID` / `SHOPIFY_CLIENT_SECRET`); they are build-time only.
+- Add Hydrogen `Cache.short()/long()` strategies to catalog queries before high traffic to reduce Storefront API subrequests.
+
 ---
 
 ## Known limitations

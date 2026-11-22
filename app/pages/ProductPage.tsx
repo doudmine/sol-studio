@@ -61,6 +61,7 @@ function ProductDetail({ product }: { product: Product }) {
   };
   const selectedVariant = variant ?? product.variants[0];
   const coverage = selectedVariant.metafields?.coveragePerBox ?? product.metafields.coveragePerBox;
+  const coverageIsDemo = product.metafields.demonstrationFields?.includes('coveragePerBox') ?? false;
   const perSqm = pricePerSquareMetre(selectedVariant.price, coverage);
   const isArea = product.metafields.pricingUnit === 'area';
   const relatedProjects = projects.filter((project) => project.products.includes(product.handle));
@@ -132,6 +133,7 @@ function ProductDetail({ product }: { product: Product }) {
                 product={product}
                 variant={selectedVariant}
                 onQuantityChange={setPurchaseQuantity}
+                coverageIsDemo={coverageIsDemo}
               />
             ) : isArea ? (
               <div className="border border-charcoal/20 p-6 md:p-8" role="status">
@@ -183,9 +185,13 @@ function ProductDetail({ product }: { product: Product }) {
                   </div>
                 ))}
               </dl>
-              <p className="micro text-charcoal/65 mt-5">
-                Packaging values (coverage / tiles per box) are demonstration data, not Shopify product facts.
-              </p>
+              {product.metafields.demonstrationFields?.some((field) =>
+                field === 'coveragePerBox' || field === 'tilesPerBox',
+              ) && (
+                <p className="micro text-charcoal/65 mt-5">
+                  Packaging values (coverage / tiles per box) are demonstration data, not Shopify product facts.
+                </p>
+              )}
             </div>
 
             <div className="mt-12">

@@ -36,6 +36,9 @@ interface RawOption {
   name: string;
   values: string[];
 }
+interface RawMetafield {
+  value: string | null;
+}
 interface RawVariant {
   id: string;
   title: string;
@@ -45,6 +48,9 @@ interface RawVariant {
   image?: RawImage | null;
   price: RawMoney;
   compareAtPrice?: RawMoney | null;
+  variantFinish?: RawMetafield | null;
+  coveragePerBox?: RawMetafield | null;
+  tilesPerBox?: RawMetafield | null;
 }
 interface RawProduct {
   id: string;
@@ -60,6 +66,19 @@ interface RawProduct {
   images?: { nodes: RawImage[] } | null;
   priceRange: { minVariantPrice: RawMoney; maxVariantPrice: RawMoney };
   options: RawOption[];
+  material?: RawMetafield | null;
+  finish?: RawMetafield | null;
+  dimensions?: RawMetafield | null;
+  thickness?: RawMetafield | null;
+  application?: RawMetafield | null;
+  origin?: RawMetafield | null;
+  texture?: RawMetafield | null;
+  colorFamily?: RawMetafield | null;
+  surface?: RawMetafield | null;
+  tone?: RawMetafield | null;
+  pricingUnit?: RawMetafield | null;
+  waterAbsorption?: RawMetafield | null;
+  slipResistance?: RawMetafield | null;
   variants: { nodes: RawVariant[] };
   collections?: { nodes: Array<{ handle: string }> } | null;
 }
@@ -99,29 +118,57 @@ function shopifyImage(image: RawImage | null | undefined): Image | null {
   };
 }
 
-function metafields(): ProductMetafields {
-  const extension = productExtension.get({
-    productType: '',
-    tags: [],
-    vendor: '',
-    options: [],
-  });
+function field(metafield: RawMetafield | null | undefined, fallback = ''): string {
+  return metafield?.value ?? fallback;
+}
+
+function parseList(metafield: RawMetafield | null | undefined, fallback: string[]): string[] {
+  const value = metafield?.value;
+  if (!value) return fallback;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String) : [value];
+  } catch {
+    return value.split(',').map((item) => item.trim()).filter(Boolean);
+  }
+}
+
+function parseNumber(metafield: RawMetafield | null | undefined, fallback: number): number {
+  const value = metafield?.value;
+  if (value === null || value === undefined || value === '') return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function buildMetafields(
+  raw: RawProduct,
+  extension: ReturnType<typeof productExtension.get>,
+  coverage: number,
+  tiles: number,
+): ProductMetafields {
+  const demonstrationFields = [...extension.demonstrationFields];
+  if (!raw.coveragePerBox?.value) demonstrationFields.push('coveragePerBox');
+  if (!raw.tilesPerBox?.value) demonstrationFields.push('tilesPerBox');
+
   return {
-    material: extension.material,
-    finish: extension.finish,
-    application: extension.usage,
-    origin: extension.origin,
-    thickness: extension.thickness,
-    dimensions: extension.dimensions,
-    texture: extension.texture,
-    colorFamily: extension.colorFamily,
-    surface: extension.surface,
-    coveragePerBox: extension.coveragePerBox,
-    piecesPerBox: extension.tilesPerBox,
-    tilesPerBox: extension.tilesPerBox,
-    pricingUnit: extension.pricingUnit,
+    material: field(raw.material, extension.material),
+    finish: field(raw.finish, extension.finish),
+    application: parseList(raw.application, extension.usage),
+    origin: field(raw.origin, extension.origin),
+    thickness: field(raw.thickness, extension.thickness),
+    dimensions: field(raw.dimensions, extension.dimensions),
+    texture: field(raw.texture, extension.texture),
+    colorFamily: field(raw.colorFamily, extension.colorFamily),
+    surface: field(raw.surface, extension.surface),
+    tone: (field(raw.tone, extension.tone) as ProductMetafields['tone']),
+    pricingUnit: (field(raw.pricingUnit, extension.pricingUnit) as ProductMetafields['pricingUnit']),
+    waterAbsorption: field(raw.waterAbsorption) || undefined,
+    slipResistance: field(raw.slipResistance) || undefined,
+    coveragePerBox: coverage,
+    piecesPerBox: tiles,
+    tilesPerBox: tiles,
     technicalDocuments: extension.technicalDocuments,
-    tone: extension.tone,
+    demonstrationFields: [...new Set(demonstrationFields)],
   };
 }
 
@@ -133,22 +180,30 @@ function toProduct(raw: RawProduct, index = 0): Product {
     options: raw.options,
   });
 
-  const variants: ProductVariant[] = raw.variants.nodes.map((variant) => ({
-    id: variant.id,
-    productId: raw.id,
-    title: variant.title,
-    sku: variant.sku ?? '',
-    available: variant.availableForSale,
-    price: money(variant.price),
-    compareAtPrice: variant.compareAtPrice ? money(variant.compareAtPrice) : null,
-    selectedOptions: variant.selectedOptions,
-    image: shopifyImage(variant.image),
-    metafields: {
-      coveragePerBox: extension.coveragePerBox,
-      tilesPerBox: extension.tilesPerBox,
-      piecesPerBox: extension.tilesPerBox,
-    },
-  }));
+  const productCoverage = parseNumber(raw.coveragePerBox, extension.coveragePerBox);
+  const productTiles = parseNumber(raw.tilesPerBox, extension.tilesPerBox);
+
+  const variants: ProductVariant[] = raw.variants.nodes.map((variant) => {
+    const coverage = parseNumber(variant.coveragePerBox, productCoverage);
+    const tiles = parseNumber(variant.tilesPerBox, productTiles);
+    return {
+      id: variant.id,
+      productId: raw.id,
+      title: variant.title,
+      sku: variant.sku ?? '',
+      available: variant.availableForSale,
+      price: money(variant.price),
+      compareAtPrice: variant.compareAtPrice ? money(variant.compareAtPrice) : null,
+      selectedOptions: variant.selectedOptions,
+      image: shopifyImage(variant.image),
+      metafields: {
+        coveragePerBox: coverage,
+        tilesPerBox: tiles,
+        piecesPerBox: tiles,
+        finish: field(variant.variantFinish) || undefined,
+      },
+    };
+  });
 
   const images = (raw.images?.nodes ?? [])
     .map(shopifyImage)
@@ -174,22 +229,7 @@ function toProduct(raw: RawProduct, index = 0): Product {
     variants,
     options: raw.options.map((option) => ({ name: option.name, values: option.values })),
     collections: raw.collections?.nodes.map((node) => node.handle) ?? [],
-    metafields: {
-      ...metafields(),
-      material: extension.material,
-      finish: extension.finish,
-      application: extension.usage,
-      origin: extension.origin,
-      thickness: extension.thickness,
-      dimensions: extension.dimensions,
-      texture: extension.texture,
-      colorFamily: extension.colorFamily,
-      surface: extension.surface,
-      coveragePerBox: extension.coveragePerBox,
-      piecesPerBox: extension.tilesPerBox,
-      tilesPerBox: extension.tilesPerBox,
-      tone: extension.tone,
-    },
+    metafields: buildMetafields(raw, extension, productCoverage, productTiles),
     availableForSale: raw.availableForSale,
     isFeatured: index < 8,
   };

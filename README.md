@@ -1,8 +1,8 @@
 # SŌL — Experimental Architectural Materials eCommerce
 
-A premium editorial storefront built with **React Router Framework Mode (SSR)**, **Shopify Hydrogen 2026-10** and the **Shopify Storefront API**. The catalog is the tokenless `grain-course-3124f348.mock.shop` demo store; SŌL's design system and interactions remain intact.
+A premium editorial storefront built with **React Router Framework Mode (SSR)**, **Shopify Hydrogen 2026-10** and the **Shopify Storefront API**. The storefront is connected to the SŌL development store (`sol-studio-d6fqdkrm.myshopify.com`) with 24 SŌL architectural-material products imported from the original catalog.
 
-> **Demo notice:** mock.shop is a demonstration catalog. Its checkout URL is real Shopify-shaped data, but the mock.shop checkout environment **does not process real payments, create real orders, or represent a production store**. No fake payment page is provided.
+> **Demo notice:** this is a portfolio prototype. Checkout is Shopify-hosted, but this app does not collect payment details or simulate a successful order. Use Shopify test mode/test payments only. If `MOCK_SHOP=1` is set, the tokenless mock.shop catalog is used instead and its checkout cannot create real orders.
 
 ---
 
@@ -108,12 +108,17 @@ Product variant selection is synchronized with URL search parameters (`?Size=…
 
 ## Connecting a real Shopify development store
 
-1. Create a development store with SŌL test products and metafields (`custom.coverage_per_box`, `custom.tiles_per_box`, `custom.material`, `custom.finish`, `custom.dimensions`, `custom.thickness`, `custom.usage`, `custom.origin`).
-2. Create a Storefront API token with cart, product and (for metafields) unauthenticated metafield scopes. Keep it server-side.
-3. In `.env`: set `PUBLIC_STORE_DOMAIN`, `PUBLIC_STOREFRONT_ID`, `PRIVATE_STOREFRONT_API_TOKEN` (or public token) and `SHOP_ID`; unset `MOCK_SHOP`.
-4. Switch `createRequestStorefrontClient()` to a private client using a trusted buyer IP header for your host (Oxygen: `oxygen-buyer-ip`; Cloudflare: `cf-connecting-ip`).
-5. Replace `DemonstrationExtensionProvider` with a metafield-backed provider reading product/variant metafields through `CatalogAdapter`.
-6. Update `market.ts`/`i18n.ts` for the store's markets and currencies. Money formatting already follows `MoneyV2.currencyCode`.
+1. Create a development store. Add the Headless channel (or a custom app with Storefront unauthenticated scopes: products, carts, content, tags, metaobjects; inventory only if you want stock clamping) and publish products to that sales channel.
+2. In `.env`: set `PUBLIC_STORE_DOMAIN` to `your-store.myshopify.com`, `PUBLIC_STOREFRONT_ID`, `PRIVATE_STOREFRONT_API_TOKEN` (Storefront private token), and `ADMIN_API_TOKEN` — a **separate Admin API access token** with scopes `write_products`, `read_publications`, `write_publications`. Leave `MOCK_SHOP` empty. The Storefront token cannot be used for the Admin API importer. The private client and `buyerIp` handling are already implemented in `app/lib/storefront.ts`.
+3. Import the original SŌL catalog (24 products, 6 collections, metafield definitions, images, variants) from git history:
+   ```bash
+   yarn import:catalog --dry-run   # inspect without API calls
+   yarn import:catalog             # create definitions, collections, products, variants
+   ```
+   The importer creates `custom.*` metafield definitions with `access.storefront: PUBLIC_READ`, including variant-level `coverage_per_box` / `tiles_per_box`.
+4. Markets are configured in `app/lib/market.ts` as **EN + EUR**. The store returns EUR prices for every country context, but its EU/FR market currently reports `availableForSale: false` for the imported products (a store-side market configuration issue), so `country: US` is used as the Storefront context to keep purchasing functional. Currency is never hardcoded — it comes from Shopify `MoneyV2.currencyCode`. Once the EU market is fully configured for these products, change `country` to `FR` in that one file.
+5. `CatalogAdapter` now reads those metafields through the Storefront API. Demonstration defaults are used only when a metafield is missing and are labelled in the UI via `metafields.demonstrationFields`.
+6. Deploy later: `server.ts` is a Web `fetch` handler; only `deployment/plugins.ts` needs to change for Oxygen vs Workers.
 
 Hosting is deliberately flexible: `server.ts` is a Web `fetch` handler and all host-specific plugins live in `deployment/plugins.ts` (MiniOxygen locally). Oxygen vs Cloudflare Workers remains a deployment decision.
 

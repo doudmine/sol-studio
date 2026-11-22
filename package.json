@@ -7,7 +7,8 @@
     "dev": "hydrogen skills check --mode=warn && vite dev",
     "build": "react-router build",
     "preview": "react-router build && vite preview",
-    "typecheck": "react-router typegen && tsc --noEmit && hydrogen gql check --fail-on-warn"
+    "typecheck": "react-router typegen && tsc --noEmit && hydrogen gql check --fail-on-warn",
+    "import:catalog": "node --env-file=.env scripts/import-sol-catalog.mjs"
   },
   "dependencies": {
     "@shopify/hydrogen": "^2026.10.3",

@@ -10,6 +10,7 @@ export interface CatalogContextValue {
   collection: Collection | null;
   search: SearchResult | null;
   errors: string[];
+  isMockShop: boolean;
 }
 
 const empty: CatalogContextValue = {
@@ -21,6 +22,7 @@ const empty: CatalogContextValue = {
   collection: null,
   search: null,
   errors: [],
+  isMockShop: true,
 };
 
 const CatalogContext = createContext<CatalogContextValue>(empty);

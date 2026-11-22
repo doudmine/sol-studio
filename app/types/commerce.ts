@@ -52,6 +52,8 @@ export interface ProductMetafields {
   tone: 'light' | 'mid' | 'dark';
   waterAbsorption?: string;
   slipResistance?: string;
+  /** Metafields that are demonstration defaults, not Shopify product facts. */
+  demonstrationFields?: string[];
 }
 
 export interface SelectedOption {

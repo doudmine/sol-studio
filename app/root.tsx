@@ -115,6 +115,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     products: catalog.data.products,
     projects: catalogAdapter.getProjects(),
     catalogErrors: catalog.errors,
+    isMockShop: env?.MOCK_SHOP === '1' || !env?.PUBLIC_STORE_DOMAIN || env.PUBLIC_STORE_DOMAIN.includes('mock.shop'),
   };
 }
 
@@ -217,6 +218,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
             products: loaderData.products,
             projects: loaderData.projects,
             errors: loaderData.catalogErrors,
+            isMockShop: loaderData.isMockShop,
           }}
         >
           <AppShell cartData={loaderData.cartData} />

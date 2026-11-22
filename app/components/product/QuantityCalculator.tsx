@@ -9,9 +9,10 @@ interface QuantityCalculatorProps {
   product: Product;
   variant: ProductVariant;
   onQuantityChange?: (quantity: number) => void;
+  coverageIsDemo?: boolean;
 }
 
-export function QuantityCalculator({ product, variant, onQuantityChange }: QuantityCalculatorProps) {
+export function QuantityCalculator({ product, variant, onQuantityChange, coverageIsDemo = false }: QuantityCalculatorProps) {
   const [area, setArea] = useState('');
   const [waste, setWaste] = useState('10');
   // All numbers come from the selected variant / product data — none hardcoded.
@@ -113,9 +114,11 @@ export function QuantityCalculator({ product, variant, onQuantityChange }: Quant
             That covers {result.coverageProvided.toFixed(2)} m² — {result.surplusArea.toFixed(2)} m² more than required.
           </p>
         </div>
-        <p className="text-[0.68rem] text-terracotta-ink mt-3">
-          Coverage and tiles per box are clearly labelled demonstration values; connect Shopify metafields to use supplier data.
-        </p>
+        {coverageIsDemo && (
+          <p className="text-[0.68rem] text-terracotta-ink mt-3">
+            Coverage and tiles per box are clearly labelled demonstration values; connect Shopify metafields to use supplier data.
+          </p>
+        )}
 
         {result.error && <p className="text-sm text-terracotta-ink mt-4" role="status">{result.error}</p>}
         {!variant.available && (

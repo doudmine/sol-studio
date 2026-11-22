@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { useCart } from '@/lib/cart';
+import { useCatalog } from '@/lib/catalog-context';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/cn';
 
@@ -13,6 +14,7 @@ export function CartSummary({ compact = false }: { compact?: boolean }) {
   const pending = useCart((state) => state.pending.cost === true || state.revalidating);
   const networkErrors = useCart((state) => state.errors.network);
   const cartErrors = useCart((state) => state.errors.cart);
+  const isMockShop = useCatalog().isMockShop;
 
   const messages = [
     ...networkErrors.map((entry) => entry.message),
@@ -53,7 +55,9 @@ export function CartSummary({ compact = false }: { compact?: boolean }) {
         <p className="micro text-terracotta-ink" role="status">Checkout is currently unavailable.</p>
       )}
       <p className="micro text-charcoal/65 mt-4 text-center leading-relaxed">
-        Demo storefront — mock.shop checkout does not process real payments or create real orders.
+        {isMockShop
+          ? 'Demo storefront — mock.shop checkout does not process real payments or create real orders.'
+          : 'Checkout is hosted by Shopify. This prototype does not collect payment details.'}
       </p>
     </div>
   );

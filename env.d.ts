@@ -14,6 +14,8 @@ declare global {
     PRIVATE_STOREFRONT_API_TOKEN?: string;
     PUBLIC_LANGUAGE?: string;
     PUBLIC_COUNTRY?: string;
+    SHOP_ID?: string;
+    PUBLIC_CHECKOUT_DOMAIN?: string;
   }
 }
 

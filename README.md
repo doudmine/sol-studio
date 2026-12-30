@@ -140,12 +140,14 @@ The project includes a production-build Worker deployment path. `wrangler.jsonc`
 }
 ```
 
+**Important:** there is no CI/CD pipeline connected to GitHub. Pushing a commit does **not** update the live site (`https://sol-material.driss-oudmine.workers.dev`). After any change that should appear live, run `yarn deploy:cloudflare` (use Node 22.23.4 via `nvm use 22.23.4` first — the default system Node 18 is too old for Vite 8).
+
 Scripts:
 
 ```bash
 yarn typecheck
 yarn deploy:cloudflare:dry   # build + wrangler deploy --dry-run
-yarn deploy:cloudflare       # build + wrangler deploy
+yarn deploy:cloudflare       # build + wrangler deploy (updates live)
 yarn deploy:cloudflare:tail  # stream Worker logs
 ```
 

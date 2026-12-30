@@ -39,7 +39,7 @@ export function CollectionDiscovery() {
             <Link
               key={collection.handle}
               to={`/collections/${collection.handle}`}
-              className={cn('group relative block image-frame', placements[index])}
+              className={cn('group relative block image-frame', placements[index] ?? 'md:col-span-4 aspect-[3/4]')}
             >
               {collection.image && (
                 <img src={collection.image.url} srcSet={collection.image.srcSet} sizes="(max-width: 768px) 100vw, 58vw" alt={collection.image.altText ?? collection.title} loading="lazy" />

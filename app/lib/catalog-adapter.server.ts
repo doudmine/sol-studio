@@ -9,6 +9,7 @@ import type {
   Project,
   SearchResult,
 } from '@/types/commerce';
+import { media } from '@/data/media';
 import { projects as editorialProjects } from '@/data/projects';
 import { productExtension } from './product-extension';
 import {
@@ -235,14 +236,35 @@ function toProduct(raw: RawProduct, index = 0): Product {
   };
 }
 
+/** Shopify's automatic "Home page" collection is not a SŌL material family. */
+const SYSTEM_COLLECTION_HANDLES = new Set(['frontpage']);
+
+function isEditorialCollection(raw: RawCollection): boolean {
+  return !SYSTEM_COLLECTION_HANDLES.has(raw.handle) && Boolean(raw.image?.url);
+}
+
+/** Shopify collection images are uploaded without alt text; restore the editorial descriptions. */
+const collectionAltText: Record<string, string | null> = {
+  'floor-surfaces': media.collectionFloor.altText,
+  'wall-surfaces': media.collectionWall.altText,
+  'stone-aesthetics': media.collectionStone.altText,
+  'large-format-slabs': media.collectionSlab.altText,
+  'outdoor-materials': media.collectionOutdoor.altText,
+  'bathroom-sanitary': media.collectionBath.altText,
+};
+
 function toCollection(raw: RawCollection, index: number): Collection {
+  const image = shopifyImage(raw.image);
+  if (image && !image.altText && collectionAltText[raw.handle]) {
+    image.altText = collectionAltText[raw.handle];
+  }
   return {
     id: raw.id,
     handle: raw.handle,
     title: raw.title,
     description: raw.description,
     eyebrow: `${String(index + 1).padStart(2, '0')} / Collection`,
-    image: shopifyImage(raw.image),
+    image,
     products: raw.products?.nodes.map((node) => node.handle) ?? [],
     featured: index < 6,
   };
@@ -277,7 +299,7 @@ export const catalogAdapter = {
         shopName: result.data.shop?.name ?? 'SŌL',
         shopId: result.data.shop?.id ?? '0',
         products: result.data.products?.nodes.map(toProduct) ?? [],
-        collections: result.data.collections?.nodes.map(toCollection) ?? [],
+        collections: result.data.collections?.nodes.filter(isEditorialCollection).map(toCollection) ?? [],
       },
       errors: result.errors,
     };
@@ -285,7 +307,10 @@ export const catalogAdapter = {
 
   async getCollections(client: StorefrontClient): Promise<CatalogResult<Collection[]>> {
     const result = await query<{ collections?: { nodes: RawCollection[] } }>(client, COLLECTIONS_QUERY);
-    return { data: result.data.collections?.nodes.map(toCollection) ?? [], errors: result.errors };
+    return {
+      data: result.data.collections?.nodes.filter(isEditorialCollection).map(toCollection) ?? [],
+      errors: result.errors,
+    };
   },
 
   async getCollection(
@@ -298,10 +323,11 @@ export const catalogAdapter = {
       { handle },
     );
     const raw = result.data.collection;
+    const collection = raw && isEditorialCollection(raw) ? raw : null;
     return {
       data: {
-        collection: raw ? toCollection(raw, 0) : null,
-        products: raw?.products?.nodes.map(toProduct) ?? [],
+        collection: collection ? toCollection(collection, 0) : null,
+        products: collection?.products?.nodes.map(toProduct) ?? [],
       },
       errors: result.errors,
     };
